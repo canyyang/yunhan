@@ -11,6 +11,7 @@ import {
   ElOption,
   ElPagination,
   ElSelect,
+  ElSkeleton,
   ElTable,
   ElTableColumn,
 } from 'element-plus'
@@ -18,6 +19,7 @@ import AdminLayout from '@/layouts/AdminLayout.vue'
 import PageHeader from '@/components/ui/PageHeader.vue'
 import StatusBadge from '@/components/ui/StatusBadge.vue'
 import HouseBadge from '@/components/ui/HouseBadge.vue'
+import EmptyState from '@/components/ui/EmptyState.vue'
 import { useAdminDataset } from '@/composables/useAdminDataset'
 import { editCharge } from '@/services'
 import { charge } from '@/utils'
@@ -31,6 +33,7 @@ const pageSize = 20
 const dialogFormVisible = ref(false)
 const selectId = ref(0)
 const charger = ref('')
+const loadError = ref(false)
 
 const { students, loading, ensureDataset, fetchDataset } = useAdminDataset()
 
@@ -87,13 +90,17 @@ const goDetail = (id) => {
   router.push({ path: `/admin/students/${id}` })
 }
 
-onMounted(async () => {
+const loadStudents = async () => {
+  loadError.value = false
   try {
     await ensureDataset()
   } catch (err) {
+    loadError.value = true
     ElMessage({ message: '加载失败，请稍后重试', type: 'error' })
   }
-})
+}
+
+onMounted(loadStudents)
 </script>
 
 <template>
@@ -101,6 +108,13 @@ onMounted(async () => {
     <PageHeader title="学员中心" description="按状态管理学员，从分院到分配教员跟进流程。" />
 
     <section class="admin-card filter-panel">
+      <div class="filter-toolbar">
+        <div>
+          <h2>筛选学员</h2>
+          <p>组合条件快速定位需要跟进的学员</p>
+        </div>
+        <span class="filter-result">{{ total }} 位学员</span>
+      </div>
       <el-form :inline="true" :model="formInline" class="search-form">
         <el-form-item label="编号:" class="search-form-item">
           <el-input v-model="formInline.id" placeholder="学员编号" />
@@ -144,7 +158,20 @@ onMounted(async () => {
     </section>
 
     <section class="admin-card table-card admin-section">
-      <el-table v-loading="loading" :data="tableData" empty-text="暂无数据">
+      <el-skeleton v-if="loading && tableData.length === 0" class="list-skeleton" :rows="7" animated />
+      <EmptyState
+        v-else-if="loadError"
+        description="学员数据加载失败，请检查网络后重试"
+        action-text="重新加载"
+        @action="loadStudents"
+      />
+      <EmptyState
+        v-else-if="tableData.length === 0"
+        description="没有符合当前条件的学员"
+        action-text="重置筛选"
+        @action="resetFilter"
+      />
+      <el-table v-else :data="tableData">
         <el-table-column prop="id" label="编号" width="80" />
         <el-table-column prop="name" label="姓名" width="100" />
         <el-table-column label="状态" width="120">
@@ -173,7 +200,7 @@ onMounted(async () => {
       </el-table>
     </section>
 
-    <div class="pager-wrap">
+    <div v-if="total > 0 && !loadError" class="pager-wrap">
       <el-pagination
         class="pager"
         :page-size="pageSize"

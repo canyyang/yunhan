@@ -28,11 +28,11 @@ defineProps({
 <style scoped>
 .page-header {
   margin-bottom: 16px;
-  padding: 18px 22px;
-  border: 1px solid var(--yh-admin-header-border);
+  padding: 20px 22px;
+  border: 1px solid rgba(64, 158, 255, 0.12);
   border-radius: var(--yh-admin-radius);
-  background: linear-gradient(135deg, #ecf5ff 0%, #f8fbff 55%, #ffffff 100%);
-  box-shadow: 0 4px 14px rgba(64, 158, 255, 0.06);
+  background: linear-gradient(120deg, rgba(236, 245, 255, 0.72) 0%, #ffffff 72%);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.035);
 }
 
 .page-header-content {
@@ -48,15 +48,15 @@ defineProps({
 
 h1 {
   margin: 0;
-  color: #303133;
-  font-size: 26px;
+  color: #1f2937;
+  font-size: 24px;
   font-weight: 700;
   line-height: 1.2;
 }
 
 p {
   margin: 8px 0 0;
-  color: var(--yh-admin-muted);
+  color: #7c8798;
   font-size: 14px;
   line-height: 1.6;
 }

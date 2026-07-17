@@ -14,6 +14,7 @@ import {
   ElPagination,
   ElProgress,
   ElSelect,
+  ElSkeleton,
   ElTable,
   ElTableColumn,
   ElTag,
@@ -30,6 +31,7 @@ import {
 } from '@/utils/adminList'
 import { AREAS, SUBJECTS, TEACH_GRADES } from '@/constants'
 import MatchScoreTag from '@/components/ui/MatchScoreTag.vue'
+import EmptyState from '@/components/ui/EmptyState.vue'
 import '@/styles/search-form.css'
 
 const props = defineProps({
@@ -66,6 +68,7 @@ const selectName = ref('')
 const pageNum = ref(1)
 const pageSize = 10
 const isMobile = ref(false)
+const loadError = ref(false)
 
 const { teachers, loading, ensureDataset, fetchDataset, getTeacherById } = useAdminDataset()
 
@@ -150,14 +153,20 @@ const updateIsMobile = () => {
   isMobile.value = window.innerWidth <= 768
 }
 
-onMounted(async () => {
-  updateIsMobile()
-  window.addEventListener('resize', updateIsMobile)
+const loadTeachers = async () => {
+  loadError.value = false
   try {
     await ensureDataset()
   } catch (err) {
+    loadError.value = true
     ElMessage({ message: '加载失败，请稍后重试', type: 'error' })
   }
+}
+
+onMounted(async () => {
+  updateIsMobile()
+  window.addEventListener('resize', updateIsMobile)
+  await loadTeachers()
 })
 
 onBeforeUnmount(() => {
@@ -167,6 +176,13 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="teachers-panel">
+    <div class="filter-toolbar">
+      <div>
+        <h2>筛选教员</h2>
+        <p>按能力与授课范围查找合适教员</p>
+      </div>
+      <span class="filter-result">{{ total }} 位教员</span>
+    </div>
     <el-form :inline="true" :model="formInline" class="search-form">
       <el-form-item label="编号:" class="search-form-item">
         <el-input v-model="formInline.id" placeholder="教员编号" />
@@ -201,7 +217,20 @@ onBeforeUnmount(() => {
     </el-form>
 
     <div class="table-wrapper">
-      <el-table v-loading="loading" :data="tableData" empty-text="暂无数据">
+      <el-skeleton v-if="loading && tableData.length === 0" class="list-skeleton" :rows="7" animated />
+      <EmptyState
+        v-else-if="loadError"
+        description="教员数据加载失败，请检查网络后重试"
+        action-text="重新加载"
+        @action="loadTeachers"
+      />
+      <EmptyState
+        v-else-if="tableData.length === 0"
+        description="没有符合当前条件的教员"
+        action-text="重置筛选"
+        @action="resetFilter"
+      />
+      <el-table v-else :data="tableData">
         <el-table-column prop="id" label="编号" width="70" />
         <el-table-column v-if="props.studentDetail" label="匹配" width="120">
           <template #default="{ row }">
@@ -225,7 +254,7 @@ onBeforeUnmount(() => {
       </el-table>
     </div>
 
-    <div class="pager-wrap">
+    <div v-if="total > 0 && !loadError" class="pager-wrap">
       <el-pagination
         class="pager"
         :page-size="pageSize"

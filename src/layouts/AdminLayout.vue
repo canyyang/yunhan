@@ -34,9 +34,6 @@ const goPath = (path) => {
 <template>
   <div class="admin-layout">
     <header class="admin-topbar">
-      <div class="topbar-glow topbar-glow-left" aria-hidden="true"></div>
-      <div class="topbar-glow topbar-glow-right" aria-hidden="true"></div>
-      <div class="topbar-accent" aria-hidden="true"></div>
       <div class="topbar-inner">
         <button type="button" class="brand" @click="goPath('/admin')">
           <span class="crest">
@@ -48,7 +45,6 @@ const goPath = (path) => {
             <small>Admin Console</small>
           </span>
         </button>
-        <span class="topbar-divider" aria-hidden="true"></span>
         <span class="stage-tag">
           <span class="stage-dot" aria-hidden="true"></span>
           第 {{ stage }} 期
@@ -91,60 +87,11 @@ const goPath = (path) => {
   position: sticky;
   top: 0;
   z-index: var(--yh-admin-topbar-z);
-  isolation: isolate;
-  overflow: hidden;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.97) 0%, rgba(244, 249, 255, 0.98) 48%, rgba(236, 245, 255, 0.96) 100%);
-  border-bottom: 1px solid rgba(64, 158, 255, 0.14);
-  box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.95) inset,
-    0 10px 30px rgba(64, 158, 255, 0.1);
+  background: rgba(255, 255, 255, 0.94);
+  border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+  box-shadow: 0 4px 18px rgba(15, 23, 42, 0.045);
   backdrop-filter: saturate(180%) blur(16px);
   -webkit-backdrop-filter: saturate(180%) blur(16px);
-}
-
-.admin-topbar::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background-image: radial-gradient(rgba(64, 158, 255, 0.07) 0.6px, transparent 0.6px);
-  background-size: 14px 14px;
-  opacity: 0.45;
-  pointer-events: none;
-}
-
-.topbar-glow {
-  position: absolute;
-  top: -40px;
-  width: 280px;
-  height: 120px;
-  border-radius: 50%;
-  filter: blur(40px);
-  pointer-events: none;
-}
-
-.topbar-glow-left {
-  left: -40px;
-  background: rgba(121, 187, 255, 0.35);
-}
-
-.topbar-glow-right {
-  right: 8%;
-  background: rgba(64, 158, 255, 0.22);
-}
-
-.topbar-accent {
-  position: absolute;
-  inset: auto 0 0;
-  height: 2px;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(121, 187, 255, 0.5) 12%,
-    #409eff 50%,
-    rgba(51, 126, 204, 0.85) 88%,
-    transparent 100%
-  );
 }
 
 .topbar-inner {
@@ -226,13 +173,6 @@ const goPath = (path) => {
   text-transform: uppercase;
 }
 
-.topbar-divider {
-  flex-shrink: 0;
-  width: 1px;
-  height: 30px;
-  background: linear-gradient(180deg, transparent, rgba(64, 158, 255, 0.28), transparent);
-}
-
 .stage-tag {
   display: inline-flex;
   align-items: center;
@@ -271,7 +211,7 @@ const goPath = (path) => {
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
-  width: 210px;
+  width: 184px;
   height: calc(100vh - var(--yh-admin-topbar-height));
   padding: 16px 12px;
   box-sizing: border-box;
@@ -281,21 +221,20 @@ const goPath = (path) => {
 
 .nav {
   display: flex;
-  flex: 1;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
   min-height: 0;
 }
 
 .nav button {
+  position: relative;
   display: flex;
-  flex: 1;
   gap: 10px;
   align-items: center;
   justify-content: flex-start;
   width: 100%;
-  min-height: 52px;
-  padding: 11px 12px;
+  min-height: 46px;
+  padding: 10px 12px;
   border: 0;
   border-radius: 10px;
   background: transparent;
@@ -303,18 +242,30 @@ const goPath = (path) => {
   font-size: 14px;
   text-align: left;
   cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease;
+  transition: background 0.18s ease, color 0.18s ease, transform 0.18s ease;
 }
 
 .nav button:hover {
   background: #f5f9ff;
   color: var(--yh-admin-accent);
+  transform: translateX(2px);
 }
 
 .nav button.active {
-  background: var(--yh-admin-header-bg);
+  background: #f2f8ff;
   color: var(--yh-admin-accent);
   font-weight: 600;
+}
+
+.nav button.active::before {
+  position: absolute;
+  top: 10px;
+  bottom: 10px;
+  left: 0;
+  width: 3px;
+  border-radius: 0 3px 3px 0;
+  background: var(--yh-admin-accent);
+  content: '';
 }
 
 .nav span {
@@ -397,10 +348,6 @@ const goPath = (path) => {
     display: none;
   }
 
-  .topbar-divider {
-    display: none;
-  }
-
   .stage-tag {
     padding: 5px 10px 5px 9px;
     font-size: 12px;
@@ -411,8 +358,5 @@ const goPath = (path) => {
     height: 34px;
   }
 
-  .topbar-glow {
-    display: none;
-  }
 }
 </style>
