@@ -55,7 +55,6 @@ const defaultFormInline = {
   subject: [],
   grade: [],
   area: [],
-  address: '',
 }
 
 const formInline = reactive({ ...defaultFormInline })
@@ -194,9 +193,6 @@ onBeforeUnmount(() => {
         <el-select v-model="formInline.area" multiple collapse-tags placeholder="授课地区">
           <el-option v-for="item in AREAS" :key="item" :label="item" :value="item" />
         </el-select>
-      </el-form-item>
-      <el-form-item label="住址:" class="search-form-address">
-        <el-input v-model="formInline.address" placeholder="教员住址" />
       </el-form-item>
       <el-form-item class="search-form-button">
         <el-button type="primary" @click="search()">筛选</el-button>
