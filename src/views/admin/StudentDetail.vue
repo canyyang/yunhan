@@ -8,8 +8,7 @@ import StatusBadge from '@/components/ui/StatusBadge.vue'
 import HouseBadge from '@/components/ui/HouseBadge.vue'
 import StudentDetailCard from '@/components/StudentDetailCard.vue'
 import Teachers from '@/components/Teachers.vue'
-import { useAdminDataset } from '@/composables/useAdminDataset'
-import { deleteStudent, publicStudent } from '@/services'
+import { deleteStudent, getStudentDetail, publicStudent } from '@/services'
 import { charge } from '@/utils'
 
 const router = useRouter()
@@ -19,24 +18,16 @@ const loading = ref(false)
 const dialogConfirmVisible = ref(false)
 const isDelete = ref(true)
 
-const { ensureDataset, fetchDataset, getStudentById } = useAdminDataset()
-
-function loadStudent() {
-  const student = getStudentById(route.params.id)
-  if (!student) {
-    ElMessage({ message: '未找到该学员', type: 'warning' })
-    router.push({ path: '/admin/students' })
-    return false
-  }
-  Object.assign(detailData, student)
-  return true
-}
-
 async function fetchData() {
   loading.value = true
   try {
-    await ensureDataset()
-    loadStudent()
+    const student = await getStudentDetail(route.params.id)
+    if (!student) {
+      ElMessage({ message: '未找到该学员', type: 'warning' })
+      router.push({ path: '/admin/students' })
+      return
+    }
+    Object.assign(detailData, student)
   } catch (err) {
     ElMessage({ message: '加载失败，请稍后重试', type: 'error' })
   } finally {
@@ -45,21 +36,19 @@ async function fetchData() {
 }
 
 const deleteSelectStudent = async () => {
-  const successFn = async () => {
+  const successFn = async (result) => {
     dialogConfirmVisible.value = false
-    await fetchDataset(true)
     router.push({ path: '/admin/students' })
   }
-  charge('删除中', { id: route.params.id }, deleteStudent, '删除成功', successFn)
+  await charge('删除中', { id: route.params.id }, deleteStudent, '删除成功', successFn)
 }
 
 const publicSelectStudent = async () => {
-  const successFn = async () => {
+  const successFn = async (student) => {
     dialogConfirmVisible.value = false
-    await fetchDataset(true)
-    loadStudent()
+    Object.assign(detailData, student)
   }
-  charge('修改中', { id: route.params.id, isPublic: !detailData.isPublic }, publicStudent, '修改成功', successFn)
+  await charge('修改中', { id: route.params.id, isPublic: !detailData.isPublic }, publicStudent, '修改成功', successFn)
 }
 
 const editStudent = () => {
@@ -70,9 +59,8 @@ const editStudent = () => {
   }
 }
 
-const handleChargeChange = async () => {
-  await fetchDataset(true)
-  loadStudent()
+const handleChargeChange = (result) => {
+  Object.assign(detailData, result.student)
 }
 
 const copySummary = async () => {
@@ -146,7 +134,7 @@ onMounted(() => {
         <h3>推荐教员</h3>
         <p>展示全部教员并按匹配度排序，区域一致等条件会在匹配分中体现。</p>
       </div>
-      <Teachers :student="detailData.id" :student-detail="detailData" @chargeChange="handleChargeChange()" :edit="true" />
+      <Teachers :student="detailData.id" :student-detail="detailData" @chargeChange="handleChargeChange" :edit="true" />
     </section>
 
     <el-dialog v-model="dialogConfirmVisible" top="30vh" width="360">

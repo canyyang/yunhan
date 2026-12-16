@@ -19,15 +19,11 @@ import {
   ElTableColumn,
   ElTag,
 } from 'element-plus'
-import { chargeStudent, deleteTeacher } from '@/services'
+import { chargeStudent, deleteTeacher, getTeacherCandidates, getTeacherList } from '@/services'
 import { charge } from '@/utils'
-import { useAdminDataset } from '@/composables/useAdminDataset'
 import { calculateMatchScore } from '@/composables/useMatchScore'
 import {
-  filterTeachers,
   formatTeacherForDrawer,
-  paginateList,
-  sortTeachersByIdDesc,
 } from '@/utils/adminList'
 import { AREAS, SUBJECTS, TEACH_GRADES } from '@/constants'
 import MatchScoreTag from '@/components/ui/MatchScoreTag.vue'
@@ -69,34 +65,16 @@ const pageNum = ref(1)
 const pageSize = 10
 const isMobile = ref(false)
 const loadError = ref(false)
-
-const { teachers, loading, ensureDataset, fetchDataset, getTeacherById } = useAdminDataset()
-
-const filteredTeachers = computed(() => filterTeachers(teachers.value, formInline))
-
-const sortedTeachers = computed(() => {
-  if (props.studentDetail) {
-    return filteredTeachers.value
-      .map((teacher) => ({
-        ...teacher,
-        match: calculateMatchScore(props.studentDetail, teacher),
-      }))
-      .sort((a, b) => b.match.score - a.match.score)
-  }
-
-  return sortTeachersByIdDesc(filteredTeachers.value).map((teacher) => ({
-    ...teacher,
-    match: null,
-  }))
-})
-
-const total = computed(() => sortedTeachers.value.length)
-const tableData = computed(() => paginateList(sortedTeachers.value, pageNum.value, pageSize))
+const loading = ref(false)
+const teachers = ref([])
+const total = ref(0)
+const tableData = teachers
+let loadSequence = 0
 
 const detailMatch = computed(() => calculateMatchScore(props.studentDetail, teacherDetail))
 
 function getDetail(id) {
-  const data = getTeacherById(id)
+  const data = teachers.value.find((item) => String(item.id) === String(id))
   if (!data) {
     ElMessage({ message: '未找到该教员', type: 'warning' })
     return
@@ -104,11 +82,12 @@ function getDetail(id) {
   Object.assign(teacherDetail, formatTeacherForDrawer(data))
 }
 
-const search = () => {
+const search = async () => {
   pageNum.value = 1
+  await loadTeachers()
 }
 
-const resetFilter = () => {
+const resetFilter = async () => {
   Object.assign(formInline, {
     ...defaultFormInline,
     subject: [],
@@ -116,6 +95,7 @@ const resetFilter = () => {
     area: [],
   })
   pageNum.value = 1
+  await loadTeachers()
 }
 
 const openDetail = (id, name) => {
@@ -133,20 +113,28 @@ const closeDrawer = () => {
 }
 
 const chargeTeacher = async () => {
-  const successFn = async () => {
+  const successFn = async (result) => {
     closeDrawer()
-    await fetchDataset(true)
-    emit('chargeChange')
+    const index = teachers.value.findIndex((item) => String(item.id) === String(result.teacher.id))
+    if (index !== -1) {
+      teachers.value[index] = {
+        ...result.teacher,
+        match: props.studentDetail ? calculateMatchScore(props.studentDetail, result.teacher) : null,
+      }
+    }
+    emit('chargeChange', result)
   }
-  charge('分配中', { id: selectId.value, name: selectName.value, student: props.student }, chargeStudent, '分配成功', successFn)
+  await charge('分配中', { id: selectId.value, name: selectName.value, student: props.student }, chargeStudent, '分配成功', successFn)
 }
 
 const deleteSelectTeacher = async () => {
-  const successFn = async () => {
+  const successFn = async (result) => {
     closeDrawer()
-    await fetchDataset(true)
+    const index = teachers.value.findIndex((item) => String(item.id) === String(result.id))
+    if (index !== -1) teachers.value.splice(index, 1)
+    total.value = Math.max(0, total.value - 1)
   }
-  charge('删除中', { id: selectId.value }, deleteTeacher, '删除成功', successFn)
+  await charge('删除中', { id: selectId.value }, deleteTeacher, '删除成功', successFn)
 }
 
 const updateIsMobile = () => {
@@ -154,12 +142,22 @@ const updateIsMobile = () => {
 }
 
 const loadTeachers = async () => {
+  const sequence = ++loadSequence
   loadError.value = false
+  loading.value = true
   try {
-    await ensureDataset()
+    const data = props.studentDetail
+      ? await getTeacherCandidates({ ...formInline }, pageNum.value, pageSize, props.student)
+      : await getTeacherList({ ...formInline }, pageNum.value, pageSize)
+    if (sequence !== loadSequence) return
+    teachers.value = data.list
+    total.value = data.total
   } catch (err) {
+    if (sequence !== loadSequence) return
     loadError.value = true
     ElMessage({ message: '加载失败，请稍后重试', type: 'error' })
+  } finally {
+    if (sequence === loadSequence) loading.value = false
   }
 }
 
@@ -262,6 +260,7 @@ onBeforeUnmount(() => {
         layout="prev, pager, next"
         :total="total"
         v-model:current-page="pageNum"
+        @current-change="loadTeachers"
       />
     </div>
 

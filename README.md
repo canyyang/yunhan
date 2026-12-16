@@ -65,9 +65,11 @@ npm run preview
 https://canyyang.xyz:7001
 ```
 
-修改 API 地址时，编辑该文件中的 `baseURL` 后重新构建即可。
+修改 API 地址时，构建前设置 `VITE_API_BASE_URL`；未设置时默认使用上述地址。
 
-管理端数据主要走 `GET /admin/dataset`，公众端公开列表走 `GET /student/public`。
+管理端概览使用 `GET /admin/summary`，旧版管理页使用 `GET /admin/dataset`。公众端公开列表使用 `GET /student/public`。
+
+先部署支持这两个管理接口的后端，再发布新版前端。后端的 CORS 白名单需包含 `https://yunhan.canyyang.xyz`（不带路径）。若设置了 `CORS_ORIGINS`，其值会覆盖默认白名单。旧版页面还需要允许凭据和 `X-Requested-With` 请求头。
 
 ## 期数规则
 

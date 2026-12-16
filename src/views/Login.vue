@@ -9,6 +9,7 @@ const password = ref('')
 const loading = ref(false)
 
 const submit = async () => {
+  if (loading.value) return
   if (!password.value) {
     ElMessage({ message: '请输入密码', type: 'warning' })
     return

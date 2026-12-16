@@ -1,19 +1,12 @@
 <script setup>
-import { computed, onMounted } from 'vue'
+import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { getStage } from '@/utils'
-import { hydrateAdminDatasetFromStorage, useAdminDataset } from '@/composables/useAdminDataset'
 import '@/styles/tokens-magic.css'
 
 const route = useRoute()
 const router = useRouter()
-const { stage: datasetStage } = useAdminDataset()
-
-onMounted(() => {
-  hydrateAdminDatasetFromStorage()
-})
-
-const stage = computed(() => datasetStage.value || getStage())
+const stage = computed(() => getStage())
 
 const navItems = [
   { label: '数据概览', path: '/admin', mark: '01' },

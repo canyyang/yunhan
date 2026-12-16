@@ -1,5 +1,5 @@
 <script setup>
-import { computed, onMounted, reactive, ref } from 'vue'
+import { onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import {
   ElButton,
@@ -20,10 +20,8 @@ import PageHeader from '@/components/ui/PageHeader.vue'
 import StatusBadge from '@/components/ui/StatusBadge.vue'
 import HouseBadge from '@/components/ui/HouseBadge.vue'
 import EmptyState from '@/components/ui/EmptyState.vue'
-import { useAdminDataset } from '@/composables/useAdminDataset'
-import { editCharge } from '@/services'
+import { editCharge, getStudentList } from '@/services'
 import { charge } from '@/utils'
-import { filterStudents, paginateList, sortStudentsForList } from '@/utils/adminList'
 import { AREAS, HOUSES, TEACHER_FILTER_OPTIONS } from '@/constants'
 import '@/styles/search-form.css'
 
@@ -34,8 +32,10 @@ const dialogFormVisible = ref(false)
 const selectId = ref(0)
 const charger = ref('')
 const loadError = ref(false)
-
-const { students, loading, ensureDataset, fetchDataset } = useAdminDataset()
+const loading = ref(false)
+const total = ref(0)
+const tableData = reactive([])
+let loadSequence = 0
 
 const defaultFormInline = {
   id: '',
@@ -48,18 +48,15 @@ const defaultFormInline = {
 
 const formInline = reactive({ ...defaultFormInline })
 
-const filteredStudents = computed(() => filterStudents(students.value, formInline))
-const sortedStudents = computed(() => sortStudentsForList(filteredStudents.value))
-const total = computed(() => sortedStudents.value.length)
-const tableData = computed(() => paginateList(sortedStudents.value, pageNum.value, pageSize))
-
-const search = () => {
+const search = async () => {
   pageNum.value = 1
+  await loadStudents()
 }
 
-const resetFilter = () => {
+const resetFilter = async () => {
   Object.assign(formInline, defaultFormInline)
   pageNum.value = 1
+  await loadStudents()
 }
 
 const openCharge = (id) => {
@@ -79,11 +76,12 @@ const assignHouse = async () => {
     return
   }
 
-  const successFn = async () => {
+  const successFn = async (student) => {
     cancelCharge()
-    await fetchDataset(true)
+    const index = tableData.findIndex((item) => String(item.id) === String(student.id))
+    if (index !== -1) tableData[index] = student
   }
-  charge('分院中', { id: selectId.value, charge: charger.value }, editCharge, '分院成功', successFn)
+  await charge('分院中', { id: selectId.value, charge: charger.value }, editCharge, '分院成功', successFn)
 }
 
 const goDetail = (id) => {
@@ -91,12 +89,20 @@ const goDetail = (id) => {
 }
 
 const loadStudents = async () => {
+  const sequence = ++loadSequence
   loadError.value = false
+  loading.value = true
   try {
-    await ensureDataset()
+    const data = await getStudentList({ ...formInline }, pageNum.value, pageSize)
+    if (sequence !== loadSequence) return
+    tableData.splice(0, tableData.length, ...data.list)
+    total.value = data.total
   } catch (err) {
+    if (sequence !== loadSequence) return
     loadError.value = true
     ElMessage({ message: '加载失败，请稍后重试', type: 'error' })
+  } finally {
+    if (sequence === loadSequence) loading.value = false
   }
 }
 
@@ -208,6 +214,7 @@ onMounted(loadStudents)
         layout="prev, pager, next"
         :total="total"
         v-model:current-page="pageNum"
+        @current-change="loadStudents"
       />
     </div>
 

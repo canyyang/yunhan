@@ -1,23 +1,16 @@
 import axios from 'axios'
 
-axios.defaults.withCredentials = true
-axios.defaults.headers['X-Requested-With'] = 'XMLHttpRequest'
-axios.defaults.headers.post['Content-Type'] = 'application/json'
-
 // 创建 Axios 实例，设置基础配置
 const axiosInstance = axios.create({
-  baseURL: 'https://canyyang.xyz:7001', // 替换为你的 API 基础 URL
+  baseURL: import.meta.env.VITE_API_BASE_URL || 'https://canyyang.xyz:7001',
   timeout: 10000, // 请求超时时间
-  headers: {
-    'Content-Type': 'application/json',
-  },
 });
 
 axiosInstance.interceptors.request.use(
   (config) => {
     const token = localStorage.getItem('token'); // 或从 cookies 获取
     if (token) {
-      config.headers['Authorization'] =token;
+      config.headers.Authorization = `Bearer ${token}`;
     }
     return config;
   },

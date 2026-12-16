@@ -27,6 +27,11 @@ import '@/styles/form-page.css'
 const router = useRouter()
 const stage = getStage()
 const DRAFT_KEY = 'yunhan_student_register_draft'
+const SUBMISSION_KEY = `${DRAFT_KEY}_submission_id`
+
+const createSubmissionId = () => window.crypto?.randomUUID?.() || `${Date.now()}_${Math.random().toString(36).slice(2)}`
+const submissionId = localStorage.getItem(SUBMISSION_KEY) || createSubmissionId()
+localStorage.setItem(SUBMISSION_KEY, submissionId)
 
 const createInitialForm = () => ({
   name: '',
@@ -59,6 +64,7 @@ const loadDraft = () => {
 const form = reactive(loadDraft())
 const activeStep = ref(0)
 const isSubmitted = ref(false)
+const submitting = ref(false)
 
 const steps = [
   { title: '基本信息', description: '确认学员身份与学校' },
@@ -152,7 +158,10 @@ const prevStep = () => {
 }
 
 const commit = async () => {
+  if (submitting.value) return
   if (!validateStep(0) || !validateStep(1) || !validateStep(2)) return
+
+  submitting.value = true
 
   const loading = ElLoading.service({
     lock: true,
@@ -165,13 +174,16 @@ const commit = async () => {
       ...form,
       time: new Date().getTime(),
       stage,
+      submissionId,
     })
     isSubmitted.value = true
     localStorage.removeItem(DRAFT_KEY)
+    localStorage.removeItem(SUBMISSION_KEY)
     ElMessage({ message: '提交成功', type: 'success' })
   } catch (error) {
     ElMessage({ message: '网络错误，请稍后重试', type: 'error' })
   } finally {
+    submitting.value = false
     loading.close()
   }
 }
@@ -296,7 +308,7 @@ const goHome = () => {
       <div class="form-register-actions">
         <el-button v-if="activeStep > 0" @click="prevStep()">上一步</el-button>
         <el-button v-if="activeStep < steps.length - 1" type="primary" @click="nextStep()">下一步</el-button>
-        <el-button v-else type="primary" @click="commit()">确认提交</el-button>
+        <el-button v-else type="primary" :loading="submitting" @click="commit()">确认提交</el-button>
       </div>
     </el-card>
 

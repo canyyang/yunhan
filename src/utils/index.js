@@ -62,12 +62,13 @@ export async function charge(loadingText, data, chargeFn, successText, successFn
     background: 'rgba(0, 0, 0, 0.7)',
   })
   try {
-    await chargeFn(data)
+    const result = await chargeFn(data)
     ElMessage({
       message: successText,
       type: 'success',
     })
-    successFn()
+    if (successFn) await successFn(result)
+    return result
   } catch (error) {
     ElMessage({
       message: '网络错误',
